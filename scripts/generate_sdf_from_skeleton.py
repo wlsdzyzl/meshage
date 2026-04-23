@@ -52,7 +52,7 @@ def process(skeleton_path, surface_path, sdf_path, mesh_path,
     if normalization:
         surface, (center, scaling) = normalize(surface, channel_dim = -1, return_transform=True)
         skeleton = normalize(skeleton, channel_dim = -1, center = center, scaling = scaling)
-        save_ply(surface_path[:-4]+'_normalized.ply', surface)
+    # save_ply(os.path.join(os.path.dirname(surface_path), get_file_wo_extension(surface_path)+'.processed.ply'), surface)
     logger.info(f"generating sdf which will be saved to {sdf_path}")
     sdf = generate_sdf(skeleton, surface, resolution=resolution, k = k)
     save_npy(sdf_path, sdf)

@@ -53,20 +53,20 @@ model_path: /data/guoqingzhang/meshage-results/MedSDF/gen/tSNE/spleen/ckp_best_l
 #     - name: mIoU
 pickle_results: true
 pickle_path: /data/guoqingzhang/flemme-pickled/medsdf/spleen
-load_pickle_results: false
+load_pickle_results: true
 tsne_visualization: 
   # top_n: 6
   title: t-SNE Visualization
   vis_dim: 2
   perplexity: 20
   # perplexity: 10
-  size: 10
+  size: 20
   alpha: 0.8
   remove_ticks: true
   # learning_rate: 800
   # early_exaggeration: 6
   one_to_multiple: 3
-  noise_level: 0.1
+  noise_level: 0.15
   legend: true
   verbose: 1
   color_map: Set1

@@ -1,15 +1,16 @@
 import numpy as np
 from scipy.spatial import KDTree
-from flemme.utils import normalize, rmdirs, mkdirs, load_mesh, save_ply, save_npy, index_points
+from flemme.utils import normalize, rmdirs, mkdirs, load_mesh, save_ply, save_npy, index_points, get_file_wo_extension
 from flemme.logger import get_logger
 from scipy.ndimage import uniform_filter
 import argparse
 import glob
 import os
 from meshage.utils import save_sdf2mesh, resolution2coord
-from meshage.config import truncated_value
+from meshage.config import truncated_value, space_length
 from trimesh.smoothing import filter_laplacian
 import trimesh
+os.environ['PYOPENGL_PLATFORM'] = 'egl'
 logger = get_logger("script::generate_sdf_from_mesh")
 ### generate sdf from skeleton and surface points for volume (-1, -1, -1) to (1, 1, 1)
 # max_degree = 70
@@ -105,7 +106,7 @@ def generate_sdf_from_faces(mesh, resolution=0.01):
     sdf = sdf.reshape(length, length, length)
     return sdf.astype(np.float32)
 
-def generate_sdf_from_points(surface, normals, resolution=0.01):
+def generate_sdf_from_points(surface, normals, resolution=0.01, num_neighbor_points = 1):
     """
     Generate a signed distance field (SDF) from surface points and normals.
 
@@ -121,9 +122,14 @@ def generate_sdf_from_points(surface, normals, resolution=0.01):
     surf_tree = KDTree(surface)
     ## surface: N x 3, skeleton: M x 3, grid_points: L x 3
     ## dist: L, idx: L
-    dist, idx = surf_tree.query(grid_points, k = 1, workers=-1)
+    
+    dist, idx = surf_tree.query(grid_points, k = num_neighbor_points, workers=-1)
     closest_surface = surface[idx]
     closest_surface_normal = normals[idx]
+    if num_neighbor_points > 1:
+        closest_surface = closest_surface.mean(axis = 1)
+        closest_surface_normal = closest_surface_normal.mean(axis = 1)
+        dist = dist.mean(axis = 1)
     dir_vec = (grid_points - closest_surface)
     dot_prod = np.einsum("bi,bi->b", dir_vec,  closest_surface_normal)
     sign = -np.sign(dot_prod)
@@ -131,13 +137,17 @@ def generate_sdf_from_points(surface, normals, resolution=0.01):
     # sign[ np.abs(dot_prod) < math.cos(math.radians(max_degree))] = 1.0
     sdf = (sign * dist).reshape(length, length, length)
     return sdf.astype(np.float32)
-
+def generate_sdf_using_m2s(mesh, resolution=0.01):
+    from mesh_to_sdf import mesh_to_voxels
+    voxels = mesh_to_voxels(mesh, int(space_length / resolution), pad=True)
+    return voxels.astype(np.float32)
 def process(mesh_path, sdf_path, recon_mesh_path, resolution=0.01, 
     mesh_smoothing=False, sdf_smoothing = False, 
     normalization = False, skip = False, num_resample_points = 0,
-    num_components=1, from_points = True):
+    num_neighbor_points = 1,
+    num_components=1, method = 'points'):
     try:
-        mesh = load_mesh(mesh_path, clean = True)
+        mesh = load_mesh(mesh_path, clean = True, repair = True, volume_size=(160,160,160))
     except Exception as e:
         logger.error(f"Skip broken mesh: {mesh_path}")
         logger.error(f'exception: {e}')
@@ -153,17 +163,22 @@ def process(mesh_path, sdf_path, recon_mesh_path, resolution=0.01,
     if not skip:
         if normalization:
             mesh.vertices = normalize(mesh.vertices, channel_dim = -1)
-        save_ply(mesh_path[:-4]+'.ply', mesh.vertices, faces = mesh.faces)
-        if from_points:
+        # save_ply(os.path.join(os.path.dirname(mesh_path), get_file_wo_extension(mesh_path)+'.processed.ply'), mesh.vertices, faces = mesh.faces)
+        logger.info(f"generating sdf which will be saved to {sdf_path}")
+        if method == 'points':
             if num_resample_points > 0:
                 surface, face_idx = mesh.sample(num_resample_points, return_index=True)
                 normals = mesh.face_normals[face_idx]
             else:
                 surface, normals = mesh.vertices, mesh.vertex_normals
-            logger.info(f"generating sdf which will be saved to {sdf_path}")
-            sdf = generate_sdf_from_points(surface, normals, resolution=resolution)
-        else:
+            
+            sdf = generate_sdf_from_points(surface, normals, resolution=resolution, num_neighbor_points = num_neighbor_points)
+        elif method == 'faces':
             sdf = generate_sdf_from_faces(mesh, resolution=resolution)
+        elif method == 'm2s':
+            sdf = generate_sdf_using_m2s(mesh, resolution = resolution)
+        else:
+            logger.error('Unsupported method. Should be one of [points, faces, m2s].')
         save_npy(sdf_path, sdf)
         ### smooth sdf
         if sdf_smoothing:
@@ -187,7 +202,9 @@ if __name__ == "__main__":
     parser.add_argument("--resume", action='store_true', help="Resume generating from the last file.")
     parser.add_argument("--record_watertight", action='store_true', help="Record the watertight attribute (Saved to recon_mesh_dir/non-watertight-meshes.txt).")
     parser.add_argument("--num_resample_points", type=int, default=0, help="Resample points on the triangles of surface.")
-    parser.add_argument("--from_faces", action='store_true', help="Compute SDF using faces (when the model has very sparse points).")
+    parser.add_argument("--num_neighbor_points", type=int, default=1, help="Number of query neighbor points .")
+
+    parser.add_argument("--method", type=str, default='points', help="Method of computing SDF, should be one of [points, faces, m2s].")
     parser.add_argument("--num_components", type=int, default=1, help="Only keep n connected components of the mesh. By default, we only keep one connected component.")
 
     args = parser.parse_args()
@@ -217,8 +234,9 @@ if __name__ == "__main__":
                     normalization = args.normalization,
                     skip = skip, 
                     num_resample_points = args.num_resample_points,
+                    num_neighbor_points = args.num_neighbor_points,
                     num_components=args.num_components, 
-                    from_points = not args.from_faces
+                    method = args.method
                     )
         if not is_watertight and args.record_watertight:
             logger.info(f'Found non-watertight mesh: {mesh_path}.')

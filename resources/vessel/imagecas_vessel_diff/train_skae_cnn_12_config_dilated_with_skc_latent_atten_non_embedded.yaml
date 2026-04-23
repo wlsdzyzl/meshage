@@ -25,6 +25,7 @@ model:
     standardize_latents: True
     with_radius: True
     self_atten_for_latent: True
+    ### don't embed latent attention in middle layers
     embed_la: False
     latent_projection_channel: 512
     skeleton_net_config:

@@ -12,7 +12,6 @@ from .loss import Sphere
 from .block import SkeletonizationBlock
 logger = get_logger("meshage.sknet")
 
-    
 ## skeleton extraction from local graph
 ### not learnable
 class SkeletonNet(nn.Module):
@@ -24,9 +23,17 @@ class SkeletonNet(nn.Module):
         self.skp_neighbor_num = model_config.pop('skp_neighbor_num', 32)
         self.dbscan_eps = model_config.pop('dbscan_eps', 0.75)
         self.dbscan_min_sample_num = model_config.pop('dbscan_min_sample_num', 1)
+        self.repulsion_weight = model_config.pop('repulsion_weight', 0.0)
+        if self.repulsion_weight > 0:
+            logger.info('Apply skeletonization with repulsion forse.')
+        self.repulsion_kernel_size = model_config.pop('repulsion_kernel_size', 0.1)
+        self.repulsion_iteration_times = model_config.pop('repulsion_iteration_times', 2)
         self.sklnz = SkeletonizationBlock(num_neighbor=self.skp_neighbor_num,
                                 dbscan_eps = self.dbscan_eps,
-                                dbscan_min_sample_num = self.dbscan_min_sample_num)
+                                dbscan_min_sample_num = self.dbscan_min_sample_num, 
+                                repulsion_weight = self.repulsion_weight,
+                                repulsion_kernel_size = self.repulsion_kernel_size, 
+                                repulsion_iteration_times = self.repulsion_iteration_times)
         self.skp_neighbor_num_2nd = int(self.skp_neighbor_num * self.skp_num * 4 / self.point_num )
         # print(self.skp_neighbor_num, self.skp_neighbor_num_2nd)
         self.sklnz2 = SkeletonizationBlock(num_neighbor=self.skp_neighbor_num_2nd)
@@ -71,7 +78,6 @@ class SkeletonNet(nn.Module):
             sphere_points = self.sphere.get_batch_sphere_points(centers, radius)
             res['recon_sphere'] = sphere_points
         return res
-# class VoronoiSkeleton(nn.Module):
     
 ## skeleton extraction from local graph
 # class LearnableSkeletonNet(AE):

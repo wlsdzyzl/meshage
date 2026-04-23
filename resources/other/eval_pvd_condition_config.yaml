@@ -73,11 +73,11 @@ evaluation_metrics:
       package: loss
       distance:
         name: EMD
-    - name: MaxMD
-      package: loss
-      distance: 
-        name: CD
-    - name: MaxMD
-      package: loss
-      distance:
-        name: EMD
+    # - name: MaxMD
+    #   package: loss
+    #   distance: 
+    #     name: CD
+    # - name: MaxMD
+    #   package: loss
+    #   distance:
+    #     name: EMD

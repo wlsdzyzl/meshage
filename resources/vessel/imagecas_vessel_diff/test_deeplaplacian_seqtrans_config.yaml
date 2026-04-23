@@ -1,0 +1,61 @@
+# train ae or vae
+#### a template for pcd encoder
+mode: test
+model:
+  # can be AE, VAE, SeM and DDPM
+  name: AE
+  learn_displacement: True
+  # encoder config
+  encoder:
+    name: SeqTrans
+    in_channel: 3
+    out_channel: 3
+    point_num: 400
+    building_block: pct_sa
+    seq_feature_channels: [512, 512, 512, 512, 512, 512]
+    num_heads: 8
+    d_k: 64
+    activation: gelu
+    normalization: layer
+    # vector_embedding: True
+    # folding_times: 2
+  is_supervised: True
+  reconstruction_losses: 
+    - name: MSE
+loader:
+  dataset: 
+    name: PcdReconDataset
+    data_dir: skeleton
+    target_dir: tree_graph
+    data_suffix: _mesh.ply
+    target_suffix: .ply.tree_graph.smoothed.ply
+  data_path_list: 
+    - /data/guoqingzhang/datasets/imageCAS/sknet/sknet5
+  batch_size: 128
+  num_workers: 8
+  shuffle: true
+  data_transforms:
+    - name: ToTensor
+  target_transforms:
+    - name: ToTensor
+# val_loader:
+#   dataset: 
+#     name: PcdReconDataset
+#     data_dir: skeleton
+#     target_dir: tree_graph
+#     data_suffix: _mesh.ply
+#     target_suffix: .ply.tree_graph.smoothed.ply
+#   data_path_list: 
+#     - /data/guoqingzhang/datasets/imageCAS/sknet/sknet5
+#   batch_size: 64
+#   num_workers: 8
+#   shuffle: true
+#   data_transforms:
+#     - name: ToTensor
+#   target_transforms:
+#     - name: ToTensor
+model_path: /data/guoqingzhang/meshage-ckp/imageCAS_vessel_diff/deep_laplacian_seqtrans_wo_val_displace/ckp_best_loss.pth
+# resume: /data/guoqingzhang/flemme-ckp/MedPointS/PointNet/PointNet_LK20_CPL/ckp_last.pth
+### parameter for optimizer
+recon_dir: /data/guoqingzhang/meshage-results/imageCAS_vessel_diff/skeleton/deep_laplacian_seqtrans_wo_val_displace
+

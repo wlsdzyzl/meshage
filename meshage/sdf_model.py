@@ -1,8 +1,9 @@
 import torch
 import torch.nn as nn
-from flemme.model import AE
+from flemme.model import AE, create_model as create_flemme_model
 from flemme.logger import get_logger
 from flemme.block import gather_features
+from flemme.utils import freeze
 from knn_cuda import KNN
 # from flemme.model.distribution import GaussianDistribution as Gaussian
 from .encoder import create_meshage_encoder
@@ -30,6 +31,15 @@ class SDFModel(AE):
             self.latent_point_inter_num = model_config.pop('latent_point_inter_num', 0)
             self.latent_point_knn = KNN(k = self.latent_point_inter_num + 1, transpose_mode = True)
             logger.info(f'Using latent point constraints with {self.latent_point_inter_num} interpolated points.')
+        deep_laplacian = model_config.pop('deep_laplacian', None)
+        if not deep_laplacian is None:
+            freezed = deep_laplacian.pop('freezed', True)
+            self.deep_laplacian = create_flemme_model(deep_laplacian)
+            self.encoder.deep_laplacian = self.deep_laplacian
+            if freezed:
+                freeze(self.deep_laplacian)
+            
+            
     def decode(self, z, coord = None, c = None):
         z, c = self.parse_decoder_condition(z, c)
         if coord is None:

@@ -8,6 +8,7 @@ from flemme.block import QueryAndGroup, MultipleBuildingBlocks, \
                     ScaleShiftBlock
 from flemme.encoder import PointEncoder, SeqNetDecoder
 from flemme.logger import get_logger
+from flemme.model import create_model
 from meshage.sknet import SkeletonNet
 from functools import partial
 from knn_cuda import KNN
@@ -84,6 +85,7 @@ class SkeletonEncoder(PointEncoder):
             self.num_latent_points = num_skeleton_points
             if with_radius:
                 self.knn = KNN(k = 4, transpose_mode=True)
+        
         ## 4 dim: xyzr
         
         self.sk_proj = nn.Linear(3 + with_radius, projection_channel)
@@ -128,6 +130,8 @@ class SkeletonEncoder(PointEncoder):
                 r = dist.mean(dim = -1, keepdim = True)
         assert sk.shape[1] == self.num_latent_points, \
             'The number of points in the input skeleton does not match the model.'
+        if hasattr(self, 'deep_laplacian'):
+            sk = self.deep_laplacian(sk)['recon']
         pos_emb, sk_emb = pos, sk
         
         if hasattr(self, 'pos_embed'):

@@ -1,0 +1,51 @@
+# train ae or vae
+#### a template for pcd encoder
+mode: test
+model:
+  # can be AE, VAE, SeM and DDPM
+  name: SKNet
+  skp_num: 400
+  isk_num: 2
+  skp_neighbor_num: 32
+  radius_scaling: 1.0
+  dbscan_eps: 0.65
+  dbscan_min_sample_num: 1
+  point_num: 4096
+  repulsion_weight: 0.5
+  repulsion_kernel_size: 0.5
+  repulsion_iteration_times: 10
+  # skp_num: 256
+  # isk_num: 4
+  # point_num: 5120
+  # skp_neighbor_num: 72
+  # radius_scaling: 1.0
+  # dbscan_eps: 0.65
+  # dbscan_min_sample_num: 1
+loader:
+  dataset: 
+    name: PcdDataset
+    data_dir: rmesh022
+    data_suffix: .ply
+  data_path_list: 
+    # - /data/guoqingzhang/datasets/imageCAS/fold1
+    # - /data/guoqingzhang/datasets/imageCAS/fold2
+    # - /data/guoqingzhang/datasets/imageCAS/fold3
+    # - /data/guoqingzhang/datasets/imageCAS/fold4
+    - /data/guoqingzhang/datasets/imageCAS/fold5
+  batch_size: 64
+  num_workers: 8
+  shuffle: true
+  data_transforms:
+    - name: FixedPoints
+      method: qfps
+      num: 4096
+    - name: ToTensor
+
+custom_save_results: 
+  # - name: recon_sphere
+  #   dir: /data/guoqingzhang/meshage-results/imageCAS_vessel_diff/sknet/sphere
+  - name: recon_skeleton
+    dir: /data/guoqingzhang/meshage-results/imageCAS_vessel_diff/sknet-repulsion0505-test/skeleton
+  - name: radius
+    dir: /data/guoqingzhang/meshage-results/imageCAS_vessel_diff/sknet-repulsion0505-test/skr
+# eval_batch_num: 1

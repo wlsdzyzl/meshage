@@ -1,0 +1,82 @@
+# train ae or vae
+#### a template for pcd encoder
+mode: train
+model:
+  # can be AE, VAE, SeM and DDPM
+  name: EDM
+  classifier_free_guidance:
+    condition_dropout: 0.2
+    guidance_weight: 2.0
+  eps_model:
+    time_channel: 128
+    encoder:
+      name: SeqTrans
+      in_channel: 3
+      point_num: 2560
+      building_block: pct_sa
+      seq_feature_channels: [512, 512, 512, 512, 512, 512]
+      num_heads: 8
+      d_k: 64
+      activation: gelu
+      normalization: layer
+      num_blocks: 4
+      # vector_embedding: false
+    condition_embedding:
+      combine_condition: injection
+      condition_injection: gate_bias
+      encoder:
+        name: OneHot
+        type: categories
+        out_channel: 128
+        num_classes: 13
+      decoder: same_as_encoder
+  eps_loss:
+    name: MSE
+loader:
+  dataset: 
+    name: PcdClsDataset
+    data_suffix: _mesh.ply
+    cls_label: ShapeNet13
+  data_path_list: 
+    - /data/guoqingzhang/datasets/ShapeSDF/split/fold1/rmesh022
+    - /data/guoqingzhang/datasets/ShapeSDF/split/fold2/rmesh022
+    - /data/guoqingzhang/datasets/ShapeSDF/split/fold3/rmesh022
+    - /data/guoqingzhang/datasets/ShapeSDF/split/fold4/rmesh022
+  batch_size: 8
+  num_workers: 8
+  shuffle: true
+  data_transforms:
+    - name: FixedPoints
+      method: qfps
+      num: 2560
+    - name: ToTensor
+  class_label_transforms:
+    - name: Relabel
+      offset: -1
+    - name: ToOneHot
+      num_classes: 13
+    - name: ToTensor  
+val_split_ratio: 0.1
+val_split_seed: 42
+check_point_dir: /data/guoqingzhang/meshage-ckp/ShapeSDF/SeqTrans_None
+resume: True
+### parameter for optimizer
+optimizer:
+  name: Adam
+  lr: 0.001
+  weight_decay: 0.00000001
+### scheduler for learning rate
+lr_scheduler: 
+  name: LinearLR
+  start_factor: 1.0
+  end_factor: 0.01
+sampler:
+  name: NormalSampler
+max_epoch: 100
+max_steps: 100000
+write_after_iters: 10
+write_sample_num: 4
+save_after_epochs: 2
+warmup_epochs: 1
+warmup_start_scale: 0.01
+clip_grad: 1.0

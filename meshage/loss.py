@@ -2,14 +2,13 @@ import torch
 import torch.nn as nn
 import numpy as np
 from knn_cuda import KNN
-from flemme.block.pcd_utils import grouping_operation
 from flemme.block import channel_transfer, channel_recover
 from flemme.encoder.point.sphere3d import icosphere, uvsphere
 from flemme.logger import get_logger
 # from topologylayer.nn import AlphaLayer, BarcodePolyFeature
 from flemme.loss.ext_modules import ChamferDistance
 from functools import partial
-from flemme.utils import DataForm
+from flemme.utils import DataForm, index_points
 from flemme.loss import get_loss as get_flemme_loss
 
 
@@ -76,7 +75,7 @@ class EigenRatioPerPoints(nn.Module):
         B, N, _ = x.shape
         _, idx = self.knn(x, x)
         # neighbors: B, N, k, 3
-        neighbors = channel_transfer(grouping_operation(channel_recover(x), idx.int()))
+        neighbors = index_points(x, idx)
         neighbor_mean = torch.mean(neighbors, dim = 2, keepdim = True)
         # B*N*k, 3, 1
         diff = (neighbors - neighbor_mean).reshape(-1, 3).unsqueeze(-1)
@@ -220,7 +219,7 @@ class RadiusConsistencyLoss(nn.Module):
 #         # idx: B N k
 #         _, idx = self.knn(x, x)
 #         # neighbors: B, N, k, 3
-#         neighbors = channel_transfer(grouping_operation(channel_recover(x), idx.int()))
+#         neighbors = index_points(x, idx)
 #         neighbors_sub_center = neighbors - x.unsqueeze(-2)
 #         sum_directions = neighbors_sub_center.sum(dim = -2)
 #         res = sum_directions.norm(p = 2, dim = -1).mean(dim = -1)
@@ -262,5 +261,5 @@ if __name__ == '__main__':
     y = torch.randn(16, 1024, 3).to(device)
     eloss = MSEEigenRatioLoss()
     closs = ChamferEigenRatioLoss()
-    print(eloss(x, y))
-    print(closs(x, y))
+    # print(eloss(x, y))
+    # print(closs(x, y))

@@ -1,0 +1,80 @@
+# train ae or vae
+#### a template for pcd encoder
+mode: train
+model:
+  # can be AE, VAE, SeM and DDPM
+  name: AE
+  # encoder config
+  learn_displacement: True
+  encoder:
+    name: SeqNet
+    in_channel: 3
+    out_channel: 3
+    point_num: 400
+    building_block: res_dense
+    seq_feature_channels: [512, 512, 512, 512, 512, 512]
+    activation: gelu
+    normalization: layer
+    num_neighbors_k: 20
+    # vector_embedding: True
+    # folding_times: 2
+  is_supervised: True
+  reconstruction_losses: 
+    - name: MSE
+loader:
+  dataset: 
+    name: PcdReconDataset
+    data_dir: skeleton
+    target_dir: tree_graph
+    data_suffix: _mesh.ply
+    target_suffix: .ply.tree_graph.smoothed.ply
+  data_path_list: 
+    - /data/guoqingzhang/datasets/imageCAS/sknet/sknet1
+    - /data/guoqingzhang/datasets/imageCAS/sknet/sknet2
+    - /data/guoqingzhang/datasets/imageCAS/sknet/sknet3
+    - /data/guoqingzhang/datasets/imageCAS/sknet/sknet4
+    - /data/guoqingzhang/datasets/imageCAS/sknet/sknet5
+  batch_size: 32
+  num_workers: 8
+  shuffle: true
+  data_transforms:
+    - name: ToTensor
+  target_transforms:
+    - name: ToTensor
+# val_loader:
+#   dataset: 
+#     name: PcdReconDataset
+#     data_dir: skeleton
+#     target_dir: tree_graph
+#     data_suffix: _mesh.ply
+#     target_suffix: .ply.tree_graph.smoothed.ply
+#   data_path_list: 
+#     - /data/guoqingzhang/datasets/imageCAS/sknet/sknet5
+#   batch_size: 64
+#   num_workers: 8
+#   shuffle: true
+#   data_transforms:
+#     - name: ToTensor
+#   target_transforms:
+#     - name: ToTensor
+check_point_dir: /data/guoqingzhang/meshage-ckp/imageCAS_vessel_diff/deep_laplacian_seqnet_wo_val_displace
+resume: true
+### parameter for optimizer
+optimizer:
+  name: Adam
+  lr: 0.0001
+  weight_decay: 0.00000001
+evaluation_metrics:
+  recon:
+    - name: CD
+score_metric:
+  name: CD
+  higher_is_better: false
+### scheduler for learning rate
+lr_scheduler: 
+  name: LinearLR
+  start_factor: 1.0
+  end_factor: 0.01
+max_epoch: 1000
+write_after_iters: 20
+save_after_epochs: 2

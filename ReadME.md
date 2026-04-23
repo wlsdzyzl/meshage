@@ -107,7 +107,7 @@ If you find our project helpful, please consider to cite the following works:
       url={https://arxiv.org/abs/2603.07504}, 
 }
 ```
-[2] Hierarchical Feature Learning for Medical Point Clouds via State Space Model; MICCAI 2025.
+[2] Flemme: A Flexible and Modular Learning Platform for Medical Images; BIBM 2024.
 ```
 @misc{zhang2024flemmeflexiblemodularlearning,
       title={Flemme: A Flexible and Modular Learning Platform for Medical Images}, 

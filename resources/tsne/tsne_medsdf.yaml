@@ -58,7 +58,7 @@ tsne_visualization:
   vis_dim: 2
   # perplexity: 6
   perplexity: 10
-  size: 10
+  size: 20
   alpha: 0.8
   remove_ticks: true
   # learning_rate: 800

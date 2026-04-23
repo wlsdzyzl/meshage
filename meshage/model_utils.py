@@ -137,8 +137,8 @@ def test_run(model, t):
     return res 
 
 ## save sdf to sdf volume
-def save_data(output, data_form, output_path):  
-    if output.shape[-1] == 1:
+def save_data(output, data_form, output_path, output_name = None):  
+    if not output_name == 'radius' and output.shape[-1] == 1:
         output = output.squeeze(-1)
         length = int(np.cbrt(output.shape[0]))
         ## to avoid floating-point precision error
@@ -156,4 +156,4 @@ def save_data(output, data_form, output_path):
                 output = output * truncated_value * train_truncate_scaling
                 save_sdf2mesh(output_path+'.ply', output)
     else:
-        _save_data(output, data_form, output_path)
+        _save_data(output, data_form, output_path, output_name = output_name)
