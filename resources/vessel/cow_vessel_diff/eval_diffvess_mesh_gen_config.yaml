@@ -9,6 +9,8 @@ eval_type: gen
 data_form: pcd
 is_mesh: true
 evaluation_metrics:
-    - name: meanBettiError
-      min_num_faces: 100
-      min_hole_size: 50
+    # - name: meanBettiError
+    #   min_num_faces: 100
+    #   min_hole_size: 50
+    - name: WDMesh
+      draw_histograms: True

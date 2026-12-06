@@ -1,0 +1,63 @@
+# train ae or vae
+#### a template for pcd encoder
+mode: test
+model:
+  # can be AE, VAE, SeM and DDPM
+  name: EDM
+  classifier_free_guidance:
+    condition_dropout: 0.2
+    guidance_weight: 2.0
+  eps_model:
+    time_channel: 128
+    encoder:
+      name: SeqTrans
+      in_channel: 3
+      point_num: 2560
+      building_block: pct_sa
+      seq_feature_channels: [512, 512, 512, 512, 512, 512]
+      num_heads: 8
+      d_k: 64
+      activation: gelu
+      normalization: layer
+      num_blocks: 4
+      # vector_embedding: false
+    condition_embedding:
+      combine_condition: injection
+      condition_injection: gate_bias
+      encoder:
+        name: OneHot
+        type: categories
+        out_channel: 128
+        num_classes: 13
+      decoder: same_as_encoder
+  eps_loss:
+    name: MSE
+    
+model_path: /data/guoqingzhang/meshage-ckp/ShapeSDF/SeqTrans_None/ckp_last.pth
+eval_gen:
+  conditions: 
+    airplane: 1
+    bench: 2
+    cabinet: 3
+    car: 4
+    chair: 5
+    monitor: 6
+    lamp: 7
+    speaker: 8
+    rifle: 9
+    sofa: 10
+    table: 11
+    telephone: 12
+    boat: 13
+  condition_transforms:
+    - name: Relabel
+      offset: -1
+    - name: ToOneHot
+      num_classes: 13
+    - name: ToTensor  
+  sampler:
+    name: NormalSampler
+    batch_size: 48
+  gen_dir: /data/guoqingzhang/meshage-results/ShapeSDF/gen/EDM_NONE/
+  ### new generation from random noise
+  random_sample_num: 500

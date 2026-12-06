@@ -30,7 +30,7 @@ loader:
       LDM_EDM_SkCNN_with_la: 5  
       GT: 6
   data_path_list: 
-    - /data/guoqingzhang/meshage-results/MedSDF/gen/tSNE/coronary_artery_left_d/split/fold2
+    - /data/guoqingzhang/meshage-results/MedSDF/gen/tSNE/right_coronary_artery/split/fold2
   batch_size: 16
   num_workers: 8
   shuffle: false
@@ -45,14 +45,14 @@ loader:
     - name: ToOneHot
       num_classes: 6
     - name: ToTensor
-model_path: /data/guoqingzhang/meshage-results/MedSDF/gen/tSNE/coronary_artery_left_d/ckp_best_loss.pth
+model_path: /data/guoqingzhang/meshage-results/MedSDF/gen/tSNE/right_coronary_artery/ckp_best_loss.pth
 # evaluation_metrics:
 #   seg:
 #     - name: Dice
 #     - name: ACC
 #     - name: mIoU
 pickle_results: true
-pickle_path: /data/guoqingzhang/flemme-pickled/medsdf/coronary_artery_left_d
+pickle_path: /data/guoqingzhang/flemme-pickled/medsdf/right_coronary_artery
 load_pickle_results: true
 tsne_visualization: 
   # top_n: 6

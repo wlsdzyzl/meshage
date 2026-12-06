@@ -1,0 +1,23 @@
+sub_dirs: ['airplane', 'bench', 'boat', 'cabinet', 'car', 'chair', 'lamp', 'monitor', 'rifle', 'sofa', 'speaker', 'table', 'telephone']
+prediction:
+  path: /data/guoqingzhang/meshage-results/ShapeSDF/mesh/GeM3D_256
+  suffix: _mesh.ply
+  transforms: 
+    - name: FixedPoints
+      method: qfps
+      num: 2560
+target:
+  path: /data/guoqingzhang/datasets/ShapeSDF/split/fold5/rmesh022
+  suffix: _mesh.ply
+  transforms: 
+    - name: FixedPoints
+      method: qfps
+      num: 2560
+eval_type: recon
+data_form: pcd
+evaluation_metrics:
+    - name: CD
+    - name: EMD
+    - name: F1&HD-Point
+      dist_threshold: 0.06
+    
